@@ -1,0 +1,60 @@
+package leyning
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// setNumVerses counts the passage's verses, unless the data already says.
+func setNumVerses(a *Aliyah) {
+	if a.NumVerses == 0 {
+		a.NumVerses = countVerses(a.Book, a.Begin, a.End)
+	}
+}
+
+// countVerses returns the number of verses from begin through end of a book.
+// It panics for a passage the book does not have, which can only come from
+// the embedded data.
+func countVerses(book, begin, end string) int {
+	c1, v1 := chapterVerse(begin)
+	c2, v2 := chapterVerse(end)
+	if c1 == c2 {
+		return v2 - v1 + 1
+	}
+	chapters := numVerses[book]
+	if c1 >= len(chapters) || c2 >= len(chapters) {
+		panic(fmt.Sprintf("leyning: no passage %s %s-%s", book, begin, end))
+	}
+	total := v2 - v1 + 1
+	for c := c1; c < c2; c++ {
+		total += chapters[c]
+	}
+	return total
+}
+
+func sumVerses(passages []Aliyah) int {
+	total := 0
+	for _, a := range passages {
+		total += a.NumVerses
+	}
+	return total
+}
+
+// chapterVerse splits "28:9" into 28 and 9.
+func chapterVerse(s string) (chapter, verse int) {
+	c, v, _ := strings.Cut(s, ":")
+	chapter, err1 := strconv.Atoi(c)
+	verse, err2 := strconv.Atoi(v)
+	if err1 != nil || err2 != nil {
+		panic("leyning: bad chapter:verse " + strconv.Quote(s))
+	}
+	return chapter, verse
+}
+
+// verseBefore reports whether chapter:verse a comes before b.
+func verseBefore(a, b string) bool {
+	c1, v1 := chapterVerse(a)
+	c2, v2 := chapterVerse(b)
+	return c1 < c2 || c1 == c2 && v1 < v2
+}
