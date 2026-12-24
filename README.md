@@ -1,102 +1,182 @@
 # hebcal/leyning
 
-Torah readings (leyning) for the weekly portion, the holidays and weekdays, in
-Go: the aliyot, the maftir, the Haftarah in its Ashkenazi, Sephardic and Chabad
-forms, and the megillot. It is the Go counterpart of the TypeScript
-[@hebcal/leyning](https://github.com/hebcal/hebcal-leyning), and gives the same
-answers.
+[![Go Reference](https://pkg.go.dev/badge/github.com/hebcal/leyning.svg)](https://pkg.go.dev/github.com/hebcal/leyning)
+
+A Go library for Torah readings (leyning, *kriyat haTorah*). Give it a date, a
+weekly portion or a holiday, and it tells you what is read: each aliyah, the
+maftir, the Haftarah, and the megillah if there is one.
+
+| | Shabbat | Holidays, fasts, Rosh Chodesh | Monday and Thursday |
+|---|---|---|---|
+| Full kriyah (annual cycle) | yes | yes | yes |
+| Triennial cycle | yes | no | no |
+
+It also covers:
+
+- **Israel and Diaspora** schedules
+- **Haftarot** for Ashkenazim, and for Sephardim and Chabad where they differ
+- **Special Shabbatot**: the maftir and Haftarah for Shekalim, Zachor, Parah,
+  HaChodesh, Rosh Chodesh, Chanukah and so on, with the reason for each change
+
+All the data is compiled in: nothing is fetched or read from disk.
+
+## Install
 
 ```bash
 go get github.com/hebcal/leyning
 ```
 
+## What is read on a date
+
+`OnDate` returns every reading of a day, the main one first. The second argument
+is `true` for the Israel schedule and `false` for the Diaspora. A day without a
+Torah reading returns `nil`.
+
 ```go
-hd := hdate.MustFromGregorian(2026, time.December, 12)
-for _, r := range leyning.OnDate(hd, false) {
-	fmt.Println(r.Name.En, "|", r.Summary)
-	fmt.Println("Haftarah:", r.HaftarahSummary, "|", r.Reason["haftara"])
-	for _, num := range r.FullKriyah.Keys() {
-		fmt.Println(num, r.FullKriyah[num])
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/hebcal/hebcal-go/hdate"
+	"github.com/hebcal/leyning"
+)
+
+func main() {
+	hd := hdate.MustFromGregorian(2026, time.February, 14)
+	for _, r := range leyning.OnDate(hd, false) {
+		fmt.Println(r.Name.En, "-", r.Summary)
+		for _, num := range r.FullKriyah.Keys() { // "1" to "7", then "M" for maftir
+			fmt.Println(num, r.FullKriyah[num], r.Reason[num])
+		}
+		fmt.Println("Haftarah:", r.HaftarahSummary, r.Reason[leyning.ReasonHaftarah])
 	}
 }
 ```
 
-| Go | TypeScript |
-|---|---|
-| `OnDate(hd, il)` | `getLeyningOnDate(hd, il, true)` |
-| `ForParshaHaShavua(ev)` | `getLeyningForParshaHaShavua(ev, ev.p.il)` |
-| `ForParsha(names...)` | `getLeyningForParsha(parsha)` |
-| `ForHoliday(ev, il)` | `getLeyningForHoliday(ev, il)` |
-| `ForHolidayKey(key, day, il)` | `getLeyningForHolidayKey(key, day, il)` |
-| `KeyForEvent(ev, il)` | `getLeyningKeyForEvent(ev, il)` |
-| `SpecialReadings(names, hd, il, aliyot)` | `specialReadings2(parsha, hd, il, aliyot)` |
-| `Summarize(passages)` | `makeSummaryFromParts(parts)` |
-| `NewAliyah(book, begin, end)` | `calculateNumVerses(aliyah)` |
-| `Aliyot.Parts()` | `makeLeyningParts(aliyot)` |
-| `Aliyah.String()`, `Aliyah.Verses()` | `formatAliyahWithBook()`, `formatAliyahShort()` |
+```
+Mishpatim - Exodus 21:1-24:18, 30:11-16
+1 Exodus 21:1-21:19
+2 Exodus 21:20-22:3
+3 Exodus 22:4-22:26
+4 Exodus 22:27-23:5
+5 Exodus 23:6-23:19
+6 Exodus 23:20-23:25
+7 Exodus 23:26-24:18
+M Exodus 30:11-30:16 Shabbat Shekalim
+Haftarah: II Kings 12:1-17 Shabbat Shekalim
+```
 
-What is different on purpose:
+`r.Type` says which kind of day it is, and which fields to look at:
 
-- There is no `language` argument. Books, summaries and reasons are in English;
-  only `Name.He` is Hebrew.
-- A `Reading` marshals to the TypeScript object's member names (`haft`,
-  `haftara`, `fullkriyah`, ...), but a Haftarah is always a list, even of one
-  passage, and so are `parshaNum` and `consolation`.
-- The CSV functions are not ported.
+| `Type` | Day | Aliyot are in |
+|---|---|---|
+| `Shabbat` | a weekly portion on Shabbat | `FullKriyah` |
+| `Holiday` | a holiday, fast day or Rosh Chodesh, on any day of the week | `FullKriyah` |
+| `Weekday` | an ordinary Monday or Thursday | `Weekday` |
+
+A day can have more than one reading: a fast day has another for Mincha, for
+example. A holiday's megillah is in `Megillah`, by chapter. Some holiday
+readings have only a maftir, a Haftarah or a megillah.
+
+## A weekly portion
+
+`ForParsha` looks a portion up by name. It returns both the Shabbat and the
+Monday and Thursday aliyot, without regard to any date:
+
+```go
+r, err := leyning.ForParsha("Pinchas") // or "Matot-Masei", or "Matot", "Masei"
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println("Shabbat:", r.Summary)
+for _, num := range r.Weekday.Keys() {
+	fmt.Println("Weekday", num, r.Weekday[num])
+}
+```
+
+```
+Shabbat: Numbers 25:10-30:1
+Weekday 1 Numbers 25:10-25:12
+Weekday 2 Numbers 25:13-25:15
+Weekday 3 Numbers 25:16-26:4
+```
+
+To get the portion as it is read on a particular Shabbat, with any special maftir
+or Haftarah, pass `ForParshaHaShavua` an `event.ParshaEvent` from
+[hebcal-go](https://github.com/hebcal/hebcal-go). The event carries its own date
+and its Israel or Diaspora schedule.
+
+## A holiday
+
+`ForHoliday` takes a holiday event from hebcal-go. It returns `nil` for an event
+without a reading.
+
+```go
+for _, ev := range hebcal.HolidaysOnDate(hdate.MustNew(5787, hdate.Tishrei, 10), false) {
+	if r := leyning.ForHoliday(ev, false); r != nil {
+		fmt.Println(r.Name.En, "-", r.Summary)
+	}
+}
+```
+
+```
+Yom Kippur - Leviticus 16:1-34; Numbers 29:7-11
+```
+
+`ForHolidayKey` does the same by name, such as `"Yom Kippur (Mincha)"`.
 
 ## Triennial cycle
 
-The package `github.com/hebcal/leyning/triennial` divides the weekly portions by
-the three-year cycle, as
-[@hebcal/triennial](https://github.com/hebcal/hebcal-triennial) does, for Hebrew
-years from 5745:
+The `triennial` package has the three-year cycle, in which about a third of each
+portion is read every year. It is **only for weekly portions on Shabbat**; for
+holidays and weekdays use the full kriyah above. It has the aliyot and the
+maftir, but not the triennial Haftarot, and begins in Hebrew year 5745 (1984).
+
+This example uses hebcal-go to list one month's portions:
 
 ```go
-aliyot, err := triennial.ForParshaHaShavua(ev) // getTriennialForParshaHaShavua(ev, il)
+events, err := hebcal.HebrewCalendar(&hebcal.Options{
+	Start:      hdate.MustFromGregorian(2026, time.October, 11),
+	End:        hdate.MustFromGregorian(2026, time.October, 31),
+	Sedrot:     true,
+	NoHolidays: true,
+})
+if err != nil {
+	log.Fatal(err)
+}
+for _, ev := range events {
+	pe, ok := ev.(event.ParshaEvent)
+	if !ok {
+		continue
+	}
+	full, err := leyning.ForParshaHaShavua(pe)
+	if err != nil {
+		log.Fatal(err)
+	}
+	third, err := triennial.ForParshaHaShavua(pe) // github.com/hebcal/leyning/triennial
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s: %s (triennial %s)\n", full.Name.En, full.Summary, leyning.Summarize(third.Parts()))
+}
 ```
 
-Only the aliyot and maftir are ported, not the triennial Haftarot.
-
-## Following the TypeScript package
-
-The files in `data/` are byte-for-byte copies of `@hebcal/leyning`'s, embedded in
-the package. Never edit them here. After a change there, with the two
-repositories checked out side by side:
-
-```bash
-make sync
+```
+Noach: Genesis 6:9-11:32 (triennial Genesis 8:15-10:32)
+Lech-Lecha: Genesis 12:1-17:27 (triennial Genesis 14:1-15:21)
+Vayera: Genesis 18:1-22:24 (triennial Genesis 19:1-20:18)
 ```
 
-It copies the data, has the TypeScript package answer for every portion, every
-holiday reading, and every day of fourteen Hebrew years (one of each kind, in
-Israel and the Diaspora) into `testdata/golden.jsonl.gz`, and runs the tests,
-which compare this package's answers with those. A change of data alone passes
-as it is, and what is left is to commit it. If a test fails, some logic changed
-there too, and the failure names the dates and readings to look at. The files
-correspond:
+## Good to know
 
-| Go | TypeScript |
-|---|---|
-| `key.go` | `getLeyningKeyForEvent.ts` |
-| `holiday.go` | `getLeyningForHoliday.ts` |
-| `parsha.go` | `leyning.ts` |
-| `special.go` | `specialReadings.ts` |
-| `ondate.go` | `getLeyningOnDate.ts` |
-| `summary.go` | `summary.ts`, `format.ts` |
-| `verses.go` | `common.ts` |
-| `data.go` | `festival.ts`, `clone.ts` |
+- Book names, summaries and reasons are in English ("Genesis", "Deuteronomy").
+  `Name.He` is the Hebrew name of the portion or holiday.
+- Every `Aliyah` has its `Book`, `Begin`, `End` and `NumVerses`.
+- What a function returns is your own copy, free to modify, and every function is
+  safe for concurrent use.
 
-`make sync` does the same for the `triennial` package, whose data and answers come
-from an installed copy of the npm package. By default that is the one in a
-checkout of readings-svc; `make sync TRIENNIAL_DIR=...` names another.
-
-To compare other years, write a golden file of your own:
-
-```bash
-node testdata/golden.mjs ../hebcal-leyning 5700-5800 > /tmp/golden.jsonl
-go test -run TestGolden . -golden /tmp/golden.jsonl
-```
-
-Hebrew years 5300 through 6100 have been compared this way, with no difference.
-Before the year 1 CE the TypeScript package takes a Shabbat for a weekday, and
-the two do differ.
+The full API is on [pkg.go.dev](https://pkg.go.dev/github.com/hebcal/leyning).
+Maintainers: see [PORTING.md](PORTING.md) for where the data comes from and how to
+update it.

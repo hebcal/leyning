@@ -13,7 +13,7 @@ import (
 )
 
 // The data files are verbatim copies of @hebcal/leyning's. Do not edit them
-// here: change them there and run "make sync" (see README.md).
+// here: change them there and run "make sync" (see PORTING.md).
 //
 //go:embed data/aliyot.json data/holiday-readings.json data/numverses.json data/he.po
 var dataFS embed.FS
