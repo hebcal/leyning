@@ -13,6 +13,8 @@
 // Book names, summaries and reasons are always in English ("Genesis",
 // "Deuteronomy"); only [Names] carries Hebrew.
 //
+// Package [github.com/hebcal/leyning/triennial] has the three-year cycle.
+//
 // Everything a function returns is the caller's own copy, free to modify, and
 // all of them are safe for concurrent use.
 package leyning

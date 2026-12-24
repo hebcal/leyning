@@ -199,3 +199,18 @@ func BenchmarkOnDate(b *testing.B) {
 		OnDate(hdate.MustFromRD(start+greg.RD(i%365)), false)
 	}
 }
+
+func TestNewAliyah(t *testing.T) {
+	a, err := NewAliyah("Genesis", "1:30", "2:3")
+	if err != nil || a.NumVerses != 5 || a.String() != "Genesis 1:30-2:3" {
+		t.Errorf("NewAliyah = %+v, %v", a, err)
+	}
+	for _, bad := range [][3]string{
+		{"Bereshit", "1:1", "1:2"}, {"Genesis", "1:1", "1:32"}, {"Genesis", "51:1", "51:2"},
+		{"Genesis", "2:1", "1:1"}, {"Genesis", "1", "2"}, {"Genesis", "0:1", "1:1"},
+	} {
+		if a, err := NewAliyah(bad[0], bad[1], bad[2]); err == nil {
+			t.Errorf("NewAliyah(%q) = %+v, want an error", bad, a)
+		}
+	}
+}

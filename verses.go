@@ -58,3 +58,27 @@ func verseBefore(a, b string) bool {
 	c2, v2 := chapterVerse(b)
 	return c1 < c2 || c1 == c2 && v1 < v2
 }
+
+// NewAliyah returns the passage of book from begin to end, both given as
+// "chapter:verse", with its verses counted. It is for divisions of the reading
+// that this package does not have, such as the triennial cycle's. The error is
+// for a passage that is not in the Tanakh.
+func NewAliyah(book, begin, end string) (Aliyah, error) {
+	load()
+	if !hasVerse(book, begin) || !hasVerse(book, end) || verseBefore(end, begin) {
+		return Aliyah{}, fmt.Errorf("leyning: no passage %s %s-%s", book, begin, end)
+	}
+	a := Aliyah{Book: book, Begin: begin, End: end}
+	setNumVerses(&a)
+	return a, nil
+}
+
+// hasVerse reports whether book has the verse s, "chapter:verse".
+func hasVerse(book, s string) bool {
+	c, v, _ := strings.Cut(s, ":")
+	chapter, err1 := strconv.Atoi(c)
+	verse, err2 := strconv.Atoi(v)
+	chapters := numVerses[book]
+	return err1 == nil && err2 == nil && chapter > 0 && chapter < len(chapters) &&
+		verse > 0 && verse <= chapters[chapter]
+}

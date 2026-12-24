@@ -31,6 +31,7 @@ for _, r := range leyning.OnDate(hd, false) {
 | `KeyForEvent(ev, il)` | `getLeyningKeyForEvent(ev, il)` |
 | `SpecialReadings(names, hd, il, aliyot)` | `specialReadings2(parsha, hd, il, aliyot)` |
 | `Summarize(passages)` | `makeSummaryFromParts(parts)` |
+| `NewAliyah(book, begin, end)` | `calculateNumVerses(aliyah)` |
 | `Aliyot.Parts()` | `makeLeyningParts(aliyot)` |
 | `Aliyah.String()`, `Aliyah.Verses()` | `formatAliyahWithBook()`, `formatAliyahShort()` |
 
@@ -42,6 +43,19 @@ What is different on purpose:
   `haftara`, `fullkriyah`, ...), but a Haftarah is always a list, even of one
   passage, and so are `parshaNum` and `consolation`.
 - The CSV functions are not ported.
+
+## Triennial cycle
+
+The package `github.com/hebcal/leyning/triennial` divides the weekly portions by
+the three-year cycle, as
+[@hebcal/triennial](https://github.com/hebcal/hebcal-triennial) does, for Hebrew
+years from 5745:
+
+```go
+aliyot, err := triennial.ForParshaHaShavua(ev) // getTriennialForParshaHaShavua(ev, il)
+```
+
+Only the aliyot and maftir are ported, not the triennial Haftarot.
 
 ## Following the TypeScript package
 
@@ -71,6 +85,10 @@ correspond:
 | `summary.go` | `summary.ts`, `format.ts` |
 | `verses.go` | `common.ts` |
 | `data.go` | `festival.ts`, `clone.ts` |
+
+`make sync` does the same for the `triennial` package, whose data and answers come
+from an installed copy of the npm package. By default that is the one in a
+checkout of readings-svc; `make sync TRIENNIAL_DIR=...` names another.
 
 To compare other years, write a golden file of your own:
 
