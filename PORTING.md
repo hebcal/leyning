@@ -39,7 +39,12 @@ What is different on purpose:
   4:19-26") is its `Note`. In TypeScript it is a `reason`, like the occasion of
   a passage that was replaced.
 - The CSV functions are not ported.
-- The triennial Haftarot are not ported, only the triennial aliyot and maftir.
+- `triennial.Reading` has `Year`, from 1, where TypeScript has `yearNum`, from 0,
+  and leaves out `haftara` and `haftaraNumV`: use `leyning.Summarize(r.Haftarah)`
+  and `leyning.NumVerses(r.Haftarah)`.
+- The triennial Haftarot of the holidays (`getTriennialHaftaraForHoliday()`) are
+  not ported, only those of the weekly portions. One of these, Re'eh's in the
+  first year, has a second remark, `note2`, which a `Reading` leaves out.
 
 ## Following the TypeScript package
 

@@ -134,8 +134,9 @@ Yom Kippur - Leviticus 16:1-34; Numbers 29:7-11
 
 The `triennial` package has the three-year cycle, in which about a third of each
 portion is read every year. It is **only for weekly portions on Shabbat**; for
-holidays and weekdays use the full kriyah above. It has the aliyot and the
-maftir, but not the triennial Haftarot, and begins in Hebrew year 5745 (1984).
+holidays and weekdays use the full kriyah above. It has the aliyot, the maftir
+and the Haftarah chosen to go with them, and begins in Hebrew year 5745 (1984).
+`Haftarah` is empty when the full portion's is read, as on a special Shabbat.
 
 This example uses hebcal-go to list one month's portions:
 
@@ -162,7 +163,7 @@ for _, ev := range events {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("%s: %s (triennial %s)\n", full.Name.En, full.Summary, leyning.Summarize(third.Parts()))
+	fmt.Printf("%s: %s (triennial %s)\n", full.Name.En, full.Summary, leyning.Summarize(third.Aliyot.Parts()))
 }
 ```
 

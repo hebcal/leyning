@@ -43,7 +43,7 @@ func TestGolden(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	n, bad := 0, 0
+	n, bad, haftarot := 0, 0, 0
 	sc := bufio.NewScanner(in)
 	for sc.Scan() {
 		var want struct {
@@ -51,6 +51,10 @@ func TestGolden(t *testing.T) {
 			IL     bool
 			Parsha []string
 			Aliyot leyning.Aliyot
+			Year   int
+			Haft   []leyning.Aliyah
+			// Haftara is the Haftarah in words.
+			Haftara string
 		}
 		if err := json.Unmarshal(sc.Bytes(), &want); err != nil {
 			t.Fatal(err)
@@ -72,10 +76,14 @@ func TestGolden(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v %v il=%v: %v", ev.Date(), want.Parsha, want.IL, err)
 		}
-		if !reflect.DeepEqual(got, want.Aliyot) {
+		wantReading := &Reading{Year: want.Year, Aliyot: want.Aliyot, Haftarah: want.Haft}
+		if !reflect.DeepEqual(got, wantReading) || leyning.Summarize(got.Haftarah) != want.Haftara {
 			if bad++; bad <= 5 {
-				t.Errorf("%v %v il=%v:\n got %v\nwant %v", ev.Date(), want.Parsha, want.IL, got, want.Aliyot)
+				t.Errorf("%v %v il=%v:\n got %+v\nwant %+v %q", ev.Date(), want.Parsha, want.IL, got, wantReading, want.Haftara)
 			}
+		}
+		if len(got.Haftarah) != 0 {
+			haftarot++
 		}
 	}
 	if err := sc.Err(); err != nil {
@@ -84,7 +92,25 @@ func TestGolden(t *testing.T) {
 	if n < 1000 {
 		t.Errorf("only %d readings compared", n)
 	}
-	t.Logf("%d readings compared, %d differ", n, bad)
+	if haftarot < n/2 {
+		t.Errorf("only %d of %d readings have a Haftarah", haftarot, n)
+	}
+	t.Logf("%d readings compared, %d with a Haftarah, %d differ", n, haftarot, bad)
+}
+
+// A caller may modify what it is given.
+func TestReadingIsACopy(t *testing.T) {
+	ev := parshaEvent(hdate.MustNew(5787, hdate.Cheshvan, 6), false)
+	r, err := ForParshaHaShavua(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Haftarah[0].Book = "changed"
+	r.Aliyot["1"] = leyning.Aliyah{}
+	again, _ := ForParshaHaShavua(ev)
+	if again.Haftarah[0].Book == "changed" || again.Aliyot["1"].Book == "" {
+		t.Error("the readings are shared")
+	}
 }
 
 // Every way a cycle can read its doubled portions has a division, however far
@@ -120,14 +146,16 @@ func TestErrors(t *testing.T) {
 func ExampleForParshaHaShavua() {
 	hd := hdate.MustNew(5787, hdate.Tishrei, 29)
 	s := sedra.New(hd.Year(), false)
-	aliyot, err := ForParshaHaShavua(event.NewParshaEvent(hd, s.Lookup(hd), false))
+	r, err := ForParshaHaShavua(event.NewParshaEvent(hd, s.Lookup(hd), false))
 	if err != nil {
 		panic(err)
 	}
-	for _, num := range aliyot.Keys() {
-		fmt.Println(num, aliyot[num])
+	fmt.Println("Year", r.Year)
+	for _, num := range r.Aliyot.Keys() {
+		fmt.Println(num, r.Aliyot[num])
 	}
 	// Output:
+	// Year 2
 	// 1 Genesis 2:4-2:9
 	// 2 Genesis 2:10-2:19
 	// 3 Genesis 2:20-2:25
@@ -136,4 +164,18 @@ func ExampleForParshaHaShavua() {
 	// 6 Genesis 4:1-4:18
 	// 7 Genesis 4:19-4:26
 	// M Genesis 4:23-4:26
+}
+
+func ExampleReading_haftarah() {
+	hd := hdate.MustNew(5787, hdate.Cheshvan, 6)
+	s := sedra.New(hd.Year(), false)
+	r, err := ForParshaHaShavua(event.NewParshaEvent(hd, s.Lookup(hd), false))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(leyning.Summarize(r.Aliyot.Parts()))
+	fmt.Println(leyning.Summarize(r.Haftarah), leyning.NumVerses(r.Haftarah))
+	// Output:
+	// Genesis 8:15-10:32
+	// Isaiah 54:1-10 10
 }

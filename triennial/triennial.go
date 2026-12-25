@@ -7,12 +7,16 @@
 // division for each year of the cycle. The two halves of a doubled portion,
 // in a year that reads them separately, are divided according to which years
 // of the cycle double them, so that the whole is covered in three years.
+//
+// Most portions also have a Haftarah for each year, chosen to go with the
+// third that is read. They are embedded from triennial-haft.json.
 package triennial
 
 import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -25,6 +29,9 @@ import (
 
 //go:embed triennial.json
 var triennialJSON []byte
+
+//go:embed triennial-haft.json
+var haftarahJSON []byte
 
 // firstCycle is the Hebrew year in which the first cycle began. Every third
 // year from it begins another.
@@ -71,6 +78,9 @@ type cycleData struct {
 	aliyot map[string]map[string]leyning.Aliyot
 	// halves has both halves of each doubled portion.
 	halves map[string]half
+	// haftarot is by portion, never a doubled one, and year of the cycle
+	// ("1" to "3").
+	haftarot map[string]map[string][]leyning.Aliyah
 }
 
 // half is one of the two portions of a doubled one.
@@ -89,6 +99,9 @@ var (
 func data() *cycleData {
 	loadOnce.Do(func() {
 		c, err := parse(triennialJSON)
+		if err == nil {
+			err = json.Unmarshal(haftarahJSON, &c.haftarot)
+		}
 		if err != nil {
 			panic("triennial: " + err.Error())
 		}
@@ -158,14 +171,27 @@ func parse(b []byte) (*cycleData, error) {
 // ErrYear is returned for a Shabbat before FirstYear.
 var ErrYear = fmt.Errorf("triennial: no readings before Hebrew year %d", FirstYear)
 
-// ForParshaHaShavua returns the triennial aliyot of a weekly portion on the
-// Shabbat it is read, on the event's schedule of Israel or the Diaspora. On a
-// special Shabbat they include its maftir, and its seventh aliyah if it has
-// one, each with its Reason.
-//
-// Only the Torah reading is here, not the Haftarot some congregations read
-// with it. The error is ErrYear or [leyning.ErrUnknownParsha].
-func ForParshaHaShavua(ev event.ParshaEvent) (leyning.Aliyot, error) {
+// Reading is the triennial reading of a weekly portion.
+type Reading struct {
+	// Year is the year of the cycle: 1, 2 or 3.
+	Year int `json:"year"`
+	// Aliyot is the Torah reading. On a special Shabbat it includes that
+	// day's maftir, and its seventh aliyah if it has one, each with its
+	// Reason.
+	Aliyot leyning.Aliyot `json:"aliyot"`
+	// Haftarah is the passages of the Haftarah chosen to go with Aliyot. It
+	// is empty where the one read with the full portion is kept: on a
+	// special Shabbat with a Haftarah of its own, and for the few portions
+	// that have no other. [leyning.Summarize] puts it in words.
+	//
+	// A few passages begin or end within a verse, such as "9:5a".
+	Haftarah []leyning.Aliyah `json:"haft,omitempty"`
+}
+
+// ForParshaHaShavua returns the triennial reading of a weekly portion on the
+// Shabbat it is read, on the event's schedule of Israel or the Diaspora. The
+// error is ErrYear or [leyning.ErrUnknownParsha].
+func ForParshaHaShavua(ev event.ParshaEvent) (*Reading, error) {
 	hd, il, names := ev.Date(), ev.IL, ev.Parsha.Name
 	year := hd.Year()
 	if year < FirstYear {
@@ -188,7 +214,23 @@ func ForParshaHaShavua(ev event.ParshaEvent) (leyning.Aliyot, error) {
 	if aliyot == nil {
 		return nil, fmt.Errorf("%w: %q", leyning.ErrUnknownParsha, name)
 	}
-	return leyning.SpecialReadings(names, hd, il, aliyot).Aliyot, nil
+	special := leyning.SpecialReadings(names, hd, il, aliyot)
+	r := &Reading{Year: yearNum + 1, Aliyot: special.Aliyot}
+	if special.Haftarah == "" {
+		r.Haftarah = append([]leyning.Aliyah(nil), c.haftarah(names, r.Year)...)
+	}
+	return r, nil
+}
+
+// haftarah returns a portion's own Haftarah in a year of the cycle, or nil. A
+// doubled portion has that of its first half in the first year, when the
+// Torah reading is from there, and that of its second half in the others.
+func (c *cycleData) haftarah(names []string, year int) []leyning.Aliyah {
+	name := names[0]
+	if len(names) == 2 && year != 1 {
+		name = names[1]
+	}
+	return c.haftarot[name][strconv.Itoa(year)]
 }
 
 // pattern reports how each of the three years from startYear reads the doubled

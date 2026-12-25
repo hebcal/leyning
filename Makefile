@@ -32,5 +32,6 @@ golden:
 
 triennial:
 	node triennial/testdata/golden.mjs $(TRIENNIAL_DIR) data > triennial/triennial.json
+	node triennial/testdata/golden.mjs $(TRIENNIAL_DIR) haft > triennial/triennial-haft.json
 	node triennial/testdata/golden.mjs $(TRIENNIAL_DIR) golden $(TRIENNIAL_YEARS) > triennial/testdata/golden.jsonl
 	gzip -9nf triennial/testdata/golden.jsonl
