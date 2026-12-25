@@ -46,6 +46,35 @@ What is different on purpose:
   not ported, only those of the weekly portions. One of these, Re'eh's in the
   first year, has a second remark, `note2`, which a `Reading` leaves out.
 
+## Tests
+
+There are two kinds, and they catch different mistakes:
+
+- `TestGolden`, here and in `triennial`, compares every answer with the
+  TypeScript packages'. `make sync` records those answers again, so a mistake
+  made in TypeScript passes.
+- `TestSpec...`, in `spec_*_test.go` and `triennial/spec_test.go`, are ports of the
+  TypeScript packages' unit tests. What they expect is written by hand, and
+  `make sync` does not touch it. A subtest has the name of the test it ports, so
+  that a name from one repository can be searched for in the other.
+
+When a test is added to a `test/*.spec.js`, port it here too. These have no port,
+since what they test is not in this module:
+
+| TypeScript tests | What is missing |
+|---|---|
+| `formatVerseToHebrew`, the Hebrew half of `formatAliyahShort`, each `...-Hebrew...` and `...-he` test, and the `'he'` part of many others | Hebrew citations and reasons. The Hebrew names are tested |
+| the `ashkenazi` and `he-x-NoNikud` parts of `locale` | names in those locales |
+| `addVerses` | the function. The verse counts in its test are checked with `NewAliyah` |
+| the parsing in `calculateHaftarahNumVerses` | reading a citation. Its counts are checked with `NumVerses` |
+| `getParshaDates`, `writeFullKriyahCsv-header`, `writeTriennialCsv-il`, and the header and filter in `writeTriennialCsv` | writing CSV. The readings in the other CSV tests are checked |
+| `getTriennialHaftaraForHoliday`, and the "Alternate Haftara" in `writeTriennialEvent-holiday-alt-haftara` | the triennial Haftarot of the holidays |
+| `getTriennialForParshaHaShavua-throws` | nothing: it passes an event that is not a portion, which does not compile in Go |
+
+A few go by another name: `subtractVerses` is in `calculateNumVerses`, the yearly
+"Pesach on 5780 in Israel" tests are "Pesach megillah" and "Sukkot megillah", and
+`multi-year` in `parshaHaShavua.spec.js` is `TestEveryYearHasAReading`.
+
 ## Following the TypeScript package
 
 The files in `data/` are byte-for-byte copies of `@hebcal/leyning`'s, embedded in
