@@ -8,22 +8,15 @@ import (
 	"github.com/hebcal/hebcal-go/hebcal"
 )
 
-// The keys of a Reason map that stand for a Haftarah rather than an aliyah.
-const (
-	ReasonHaftarah  = "haftara"
-	ReasonSephardic = "sephardic"
-	ReasonChabad    = "chabad"
-)
-
 // Special is what a special occasion changes in a weekly portion.
 type Special struct {
 	// Aliyot is the whole Torah reading with the changes made. Each aliyah
 	// that was replaced has its Reason.
 	Aliyot Aliyot
-	// Reason gives the occasion for each thing replaced, by the keys of
-	// Aliyot and ReasonHaftarah, ReasonSephardic and ReasonChabad. It is
-	// empty when nothing is special.
-	Reason map[string]string
+	// Haftarah is the occasion whose Haftarah replaces the portion's own,
+	// for every custom, or "" if none does. It is a key for
+	// [ForHolidayKey].
+	Haftarah string
 }
 
 // SpecialReadings works out what is special about reading a weekly portion on
@@ -34,7 +27,7 @@ type Special struct {
 // triennial cycle, whose aliyot the changes are to be made to; for the
 // ordinary reading use [ForParshaHaShavua]. aliyot is not modified.
 func SpecialReadings(names []string, hd hdate.HDate, il bool, aliyot Aliyot) Special {
-	s := Special{Aliyot: aliyot.clone(), Reason: map[string]string{}}
+	s := Special{Aliyot: aliyot.clone()}
 	name := strings.Join(names, "-")
 	for _, ev := range hebcal.HolidaysOnDate(hd, il) {
 		if ev.Flags().Has(event.RoshChodesh) {
@@ -46,7 +39,7 @@ func SpecialReadings(names []string, hd hdate.HDate, il bool, aliyot Aliyot) Spe
 			s.apply(key, il)
 		}
 	}
-	if s.Reason[ReasonHaftarah] == "" {
+	if s.Haftarah == "" {
 		if key := haftarahOccasion(name, hd); key != "" {
 			s.apply(key, il)
 		}
@@ -61,30 +54,19 @@ func (s *Special) apply(key string, il bool) {
 	if fest == nil || fest.il != nil && *fest.il != il {
 		return
 	}
-	if len(fest.haft) != 0 && s.Reason[ReasonHaftarah] == "" {
-		s.Reason[ReasonHaftarah] = key
-		if len(fest.seph) != 0 {
-			s.Reason[ReasonSephardic] = key
-		}
-		if len(fest.chabad) != 0 {
-			s.Reason[ReasonChabad] = key
-		}
+	if len(fest.haft) != 0 && s.Haftarah == "" {
+		s.Haftarah = key
 	}
-	for num, a := range fest.fullKriyah {
-		s.Reason[num] = key
-		switch num {
-		case "7":
+	for _, num := range []string{"7", "M"} {
+		a, ok := fest.fullKriyah[num]
+		if !ok {
+			continue
+		}
+		if num == "7" {
 			s.combine67()
-			s.Aliyot[num] = a
-		case "M":
-			s.Aliyot[num] = a
 		}
-	}
-	for num, reason := range s.Reason {
-		if a, ok := s.Aliyot[num]; ok {
-			a.Reason = reason
-			s.Aliyot[num] = a
-		}
+		a.Reason = key
+		s.Aliyot[num] = a
 	}
 }
 

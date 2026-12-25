@@ -33,9 +33,14 @@ func countVerses(book, begin, end string) int {
 	return total
 }
 
-func sumVerses(passages []Aliyah) int {
+// NumVerses returns the number of verses in all of the passages, such as those
+// of a Haftarah or of [Aliyot.Parts]. A passage whose NumVerses is not set is
+// counted; one that is then not in the Tanakh is a panic.
+func NumVerses(passages []Aliyah) int {
+	load()
 	total := 0
 	for _, a := range passages {
+		setNumVerses(&a)
 		total += a.NumVerses
 	}
 	return total

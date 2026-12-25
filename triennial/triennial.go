@@ -136,7 +136,7 @@ func parse(b []byte) (*cycleData, error) {
 					return nil, fmt.Errorf("%s %s: %w", name, v, err)
 				}
 				if len(a) > 2 {
-					aliyah.Reason = a[2]
+					aliyah.Note = a[2]
 				}
 				aliyot[num] = aliyah
 			}

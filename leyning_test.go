@@ -53,8 +53,8 @@ func TestThirdHaftarahOfConsolation(t *testing.T) {
 	if want := (Ordinals{3, 5}); !reflect.DeepEqual(r.Consolation, want) {
 		t.Errorf("consolation %v, want %v", r.Consolation, want)
 	}
-	if want := "Ki Teitzei with 3rd Haftarah of Consolation"; r.Reason[ReasonHaftarah] != want || r.Haftarah[0].Reason != want {
-		t.Errorf("reason %v, %v", r.Reason, r.Haftarah)
+	if want := "Ki Teitzei with 3rd Haftarah of Consolation"; r.Haftarah[0].Reason != want {
+		t.Errorf("haftarah %+v, want reason %q", r.Haftarah, want)
 	}
 }
 
@@ -117,9 +117,6 @@ func TestReadingsAreCopies(t *testing.T) {
 		for i := range r.Consolation {
 			r.Consolation[i] = -1
 		}
-		for k := range r.Reason {
-			r.Reason[k] = "x"
-		}
 	}
 	start := hdate.MustNew(5785, hdate.Tishrei, 1).Abs()
 	for abs := start; abs < start+355; abs++ {
@@ -180,6 +177,37 @@ func TestSummarize(t *testing.T) {
 		if got := Summarize(tt.passages); got != tt.want {
 			t.Errorf("got %q, want %q", got, tt.want)
 		}
+	}
+}
+
+func TestNumVerses(t *testing.T) {
+	r, err := ForParsha("Yitro") // Isaiah 6:1-7:6, 9:5-6
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := NumVerses(r.Haftarah); got != 21 {
+		t.Errorf("Haftarah of Yitro has %d verses, want 21", got)
+	}
+	// Parts does not count the verses of what it merges.
+	if r, err = ForParsha("Pinchas"); err != nil {
+		t.Fatal(err)
+	}
+	if got := NumVerses(r.FullKriyah.Parts()); got != 169 {
+		t.Errorf("Pinchas has %d verses, want 169", got)
+	}
+	if got := NumVerses(nil); got != 0 {
+		t.Errorf("no passages have %d verses", got)
+	}
+}
+
+// A remark on a regular aliyah is its Note, not a Reason it was replaced.
+func TestNoteIsNotReason(t *testing.T) {
+	r, err := ForParsha("Bereshit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := r.FullKriyah["5"]; a.Note != "some sources use 4:19-26" || a.Reason != "" {
+		t.Errorf("%+v", a)
 	}
 }
 

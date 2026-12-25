@@ -55,6 +55,14 @@ func TestGolden(t *testing.T) {
 		if err := json.Unmarshal(sc.Bytes(), &want); err != nil {
 			t.Fatal(err)
 		}
+		for num, a := range want.Aliyot {
+			// Only these are ever replaced. A reason on any other is a
+			// remark, which is a Note here.
+			if a.Reason != "" && num != "7" && num != "M" {
+				a.Note, a.Reason = a.Reason, ""
+				want.Aliyot[num] = a
+			}
+		}
 		n++
 		ev := parshaEvent(hdate.MustFromRD(want.Abs), want.IL)
 		if !reflect.DeepEqual(ev.Parsha.Name, want.Parsha) {

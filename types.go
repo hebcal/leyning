@@ -16,11 +16,12 @@ type Aliyah struct {
 	// Parsha is the number of the weekly portion the passage comes from
 	// (1 is Bereshit, 54 is Vezot Haberakhah). Only holiday aliyot have it.
 	Parsha int `json:"p,omitempty"`
-	// Reason explains a passage that replaces the regular one, such as
-	// "Shabbat Rosh Chodesh". It is a key of the holiday readings.
+	// Reason is the special occasion for which the passage replaces a weekly
+	// portion's regular one, such as "Shabbat Rosh Chodesh". It is a key of
+	// the holiday readings. Every passage of a Haftarah has the same one.
 	Reason string `json:"reason,omitempty"`
 	// Note is a remark on the passage, such as "labeled 31:1–19 in some
-	// books", if any.
+	// books" or "some sources use 4:19-26", if any.
 	Note string `json:"note,omitempty"`
 }
 
@@ -137,22 +138,16 @@ type Reading struct {
 	// Haftarah is the Haftarah's passages.
 	Haftarah []Aliyah `json:"haft,omitempty"`
 	// HaftarahSummary is the Haftarah in words: "Isaiah 6:1-7:6, 9:5-6".
-	HaftarahSummary   string `json:"haftara,omitempty"`
-	HaftarahNumVerses int    `json:"haftaraNumV,omitempty"`
+	HaftarahSummary string `json:"haftara,omitempty"`
 	// Sephardic is the Haftarah read by Sephardim, where it differs.
-	Sephardic          []Aliyah `json:"seph,omitempty"`
-	SephardicSummary   string   `json:"sephardic,omitempty"`
-	SephardicNumVerses int      `json:"sephardicNumV,omitempty"`
+	Sephardic        []Aliyah `json:"seph,omitempty"`
+	SephardicSummary string   `json:"sephardic,omitempty"`
 	// Chabad is the Haftarah read by Chabad. It is set where Chabad differs
 	// from either of the others, so it can equal Haftarah when Sephardic
 	// does not. [Summarize] puts it in words.
 	Chabad []Aliyah `json:"chabad,omitempty"`
 	HaftarahTheme
 
-	// Reason explains each part of a weekly portion that a special occasion
-	// replaces, such as "Shabbat Zachor". Its keys are those of FullKriyah,
-	// and "haftara", "sephardic" and "chabad".
-	Reason map[string]string `json:"reason,omitempty"`
 	// Note is a remark on who reads this, if any.
 	Note string `json:"note,omitempty"`
 }

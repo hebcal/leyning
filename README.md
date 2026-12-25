@@ -48,9 +48,12 @@ func main() {
 	for _, r := range leyning.OnDate(hd, false) {
 		fmt.Println(r.Name.En, "-", r.Summary)
 		for _, num := range r.FullKriyah.Keys() { // "1" to "7", then "M" for maftir
-			fmt.Println(num, r.FullKriyah[num], r.Reason[num])
+			a := r.FullKriyah[num]
+			fmt.Println(num, a, a.Reason)
 		}
-		fmt.Println("Haftarah:", r.HaftarahSummary, r.Reason[leyning.ReasonHaftarah])
+		if len(r.Haftarah) != 0 {
+			fmt.Println("Haftarah:", r.HaftarahSummary, r.Haftarah[0].Reason)
+		}
 	}
 }
 ```
@@ -174,6 +177,10 @@ Vayera: Genesis 18:1-22:24 (triennial Genesis 19:1-20:18)
 - Book names, summaries and reasons are in English ("Genesis", "Deuteronomy").
   `Name.He` is the Hebrew name of the portion or holiday.
 - Every `Aliyah` has its `Book`, `Begin`, `End` and `NumVerses`.
+  `leyning.NumVerses(r.Haftarah)` adds up those of several passages.
+- An `Aliyah`'s `Reason` is the special occasion that put it in place of the
+  regular one; all the passages of a Haftarah have the same. A remark, such as
+  where other sources divide the reading, is its `Note`.
 - What a function returns is your own copy, free to modify, and every function is
   safe for concurrent use.
 

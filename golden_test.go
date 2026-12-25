@@ -69,11 +69,12 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := asJSON(t, r); !reflect.DeepEqual(got, clean(rec.Reading)) {
+			if got := asJSON(t, r); !reflect.DeepEqual(got, clean(convert(t, rec.Reading))) {
 				fail("ForParsha(%q)\n got %v\nwant %v", rec.Key, got, clean(rec.Reading))
 			}
 		case "key":
 			got := asJSON(t, ForHolidayKey(rec.Key, rec.Day, rec.IL))
+			convert(t, rec.Reading)
 			if !reflect.DeepEqual(got, clean(rec.Reading)) {
 				fail("ForHolidayKey(%q, %d, %v)\n got %v\nwant %v", rec.Key, rec.Day, rec.IL, got, clean(rec.Reading))
 			}
@@ -87,6 +88,9 @@ func TestGolden(t *testing.T) {
 			}
 			next[rec.IL] = rec.Abs + 1
 			hd := hdate.MustFromRD(rec.Abs)
+			for _, r := range rec.Readings {
+				convert(t, r)
+			}
 			got, want := asJSON(t, OnDate(hd, rec.IL)), clean(rec.Readings)
 			if !reflect.DeepEqual(got, want) {
 				fail("OnDate(%v, %v)\n got %v\nwant %v", hd, rec.IL, got, want)
@@ -123,6 +127,61 @@ func TestGolden(t *testing.T) {
 			t.Errorf("no %q records in %s", fn, *goldenFile)
 		}
 	}
+}
+
+// convert takes out of a golden reading, in place, the members that a Reading
+// lacks because its passages already say the same, once it has checked that they
+// do: the verses of each Haftarah, and the reason for each passage replaced. A
+// reason that only the aliyah has is a remark on it, which is an Aliyah's Note.
+func convert(t *testing.T, reading any) any {
+	t.Helper()
+	r, _ := reading.(map[string]any)
+	if r == nil {
+		return reading
+	}
+	reasons, _ := r["reason"].(map[string]any)
+	delete(r, "reason")
+	found := map[string]any{}
+	aliyot, _ := r["fullkriyah"].(map[string]any)
+	for num, a := range aliyot {
+		a := a.(map[string]any)
+		reason, ok := a["reason"]
+		if !ok {
+			continue
+		}
+		if _, replaced := reasons[num]; replaced {
+			found[num] = reason
+		} else {
+			a["note"] = reason
+			delete(a, "reason")
+		}
+	}
+	for _, h := range []struct{ passages, reason, numV string }{
+		{"haft", "haftara", "haftaraNumV"},
+		{"seph", "sephardic", "sephardicNumV"},
+		{"chabad", "chabad", ""},
+	} {
+		passages, _ := r[h.passages].([]any)
+		verses := 0.0
+		for i, p := range passages {
+			p := p.(map[string]any)
+			verses += p["v"].(float64)
+			if i == 0 && p["reason"] != nil {
+				found[h.reason] = p["reason"]
+			}
+			if p["reason"] != found[h.reason] {
+				t.Errorf("%v: %s has passages with different reasons", r["name"], h.passages)
+			}
+		}
+		if want, ok := r[h.numV]; ok && want != verses {
+			t.Errorf("%v: %s has %v verses, want %v", r["name"], h.passages, verses, want)
+		}
+		delete(r, h.numV)
+	}
+	if len(found)+len(reasons) != 0 && !reflect.DeepEqual(found, reasons) {
+		t.Errorf("%v: passages have reasons %v, want %v", r["name"], found, reasons)
+	}
+	return r
 }
 
 // asJSON is v as encoding/json decodes it.

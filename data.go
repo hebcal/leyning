@@ -195,7 +195,7 @@ func loadParshas() {
 	}
 }
 
-// tupleAliyot converts aliyot.json's [begin, end] or [begin, end, reason]
+// tupleAliyot converts aliyot.json's [begin, end] or [begin, end, note]
 // tuples.
 func tupleAliyot(book bookName, tuples map[string][]string) Aliyot {
 	if tuples == nil {
@@ -205,7 +205,7 @@ func tupleAliyot(book bookName, tuples map[string][]string) Aliyot {
 	for num, t := range tuples {
 		a := Aliyah{Book: string(book), Begin: t[0], End: t[1]}
 		if len(t) > 2 {
-			a.Reason = t[2]
+			a.Note = t[2]
 		}
 		setNumVerses(&a)
 		out[num] = a

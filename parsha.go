@@ -59,10 +59,8 @@ func (p *parsha) weekdayReading() Aliyot {
 func (r *Reading) setHaftarot(h *haftarot) {
 	r.Haftarah = clonePassages(h.haft)
 	r.HaftarahSummary = Summarize(h.haft)
-	r.HaftarahNumVerses = sumVerses(h.haft)
 	r.Sephardic = clonePassages(h.seph)
 	r.SephardicSummary = Summarize(h.seph)
-	r.SephardicNumVerses = sumVerses(h.seph)
 	r.Chabad = clonePassages(h.chabad)
 }
 
@@ -106,8 +104,8 @@ func ForParsha(names ...string) (*Reading, error) {
 // ForParshaHaShavua returns the reading of a weekly portion on the Shabbat of
 // ev, with the special maftir, seventh aliyah or Haftarah that day calls for:
 // Shabbat Rosh Chodesh, Chanukah, the four special Shabbatot and so on.
-// Reading.Reason says what was replaced, and why. It follows the Israel or
-// Diaspora schedule as ev.IL says.
+// The Reason of each [Aliyah] that was replaced says why. It follows the
+// Israel or Diaspora schedule as ev.IL says.
 //
 // The error matches [ErrUnknownParsha], for an event whose portion is not
 // one, such as the holiday a [sedra.Parsha] names when its Chag is set.
@@ -121,11 +119,7 @@ func ForParshaHaShavua(ev event.ParshaEvent) (*Reading, error) {
 	r := p.shabbatReading()
 	r.HaftarahTheme = p.ownHaftarot().theme.clone()
 	sp := SpecialReadings(p.names, ev.Date(), ev.IL, p.fullKriyah)
-	if len(sp.Reason) == 0 {
-		return r, nil
-	}
-	r.Reason = sp.Reason
-	if key := sp.Reason[ReasonHaftarah]; key != "" {
+	if key := sp.Haftarah; key != "" {
 		// The special Haftarah replaces the portion's own for every
 		// custom, and its theme with it.
 		fest := lookupFestival(key)
@@ -137,7 +131,7 @@ func ForParshaHaShavua(ev event.ParshaEvent) (*Reading, error) {
 			}
 		}
 	}
-	if sp.Reason["7"] != "" || sp.Reason["M"] != "" {
+	if sp.Aliyot["7"].Reason != "" || sp.Aliyot["M"].Reason != "" {
 		r.FullKriyah = sp.Aliyot
 		r.SummaryParts = r.FullKriyah.Parts()
 		r.Summary = Summarize(r.SummaryParts)

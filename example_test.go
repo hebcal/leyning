@@ -13,13 +13,13 @@ func ExampleOnDate() {
 	hd := hdate.MustFromGregorian(2021, time.December, 4)
 	for _, r := range leyning.OnDate(hd, false) {
 		fmt.Println(r.Name.En, "|", r.Summary)
-		fmt.Println("Haftarah:", r.HaftarahSummary, "|", r.Reason[leyning.ReasonHaftarah])
-		fmt.Println("maftir:", r.FullKriyah["M"])
+		fmt.Println("Haftarah:", r.HaftarahSummary, "|", r.Haftarah[0].Reason)
+		fmt.Println("maftir:", r.FullKriyah["M"], "|", r.FullKriyah["M"].Reason)
 	}
 	// Output:
 	// Miketz | Genesis 41:1-44:17; Numbers 28:9-15, 7:42-47
 	// Haftarah: Zechariah 2:14-4:7 | Shabbat Rosh Chodesh Chanukah
-	// maftir: Numbers 7:42-7:47
+	// maftir: Numbers 7:42-7:47 | Shabbat Rosh Chodesh Chanukah
 }
 
 func ExampleForParsha() {

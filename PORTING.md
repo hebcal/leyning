@@ -16,6 +16,7 @@ data files and is tested against their answers.
 | `ForHolidayKey(key, day, il)` | `getLeyningForHolidayKey(key, day, il)` |
 | `KeyForEvent(ev, il)` | `getLeyningKeyForEvent(ev, il)` |
 | `SpecialReadings(names, hd, il, aliyot)` | `specialReadings2(parsha, hd, il, aliyot)` |
+| `NumVerses(passages)` | the `haftaraNumV` and `sephardicNumV` members |
 | `Summarize(passages)` | `makeSummaryFromParts(parts)` |
 | `NewAliyah(book, begin, end)` | `calculateNumVerses(aliyah)` |
 | `Aliyot.Parts()` | `makeLeyningParts(aliyot)` |
@@ -29,6 +30,14 @@ What is different on purpose:
 - A `Reading` marshals to the TypeScript object's member names (`haft`,
   `haftara`, `fullkriyah`, ...), but a Haftarah is always a list, even of one
   passage, and so are `parshaNum` and `consolation`.
+- `haftaraNumV`, `sephardicNumV` and a reading's `reason` map are left out,
+  since the passages themselves have the same: use `NumVerses(r.Haftarah)`,
+  `r.FullKriyah["M"].Reason` and `r.Haftarah[0].Reason`. `SpecialReadings`
+  likewise gives only the Haftarah's occasion apart from the aliyot. The golden
+  tests check that nothing is lost.
+- The third member of an aliyah's tuple in the data files ("some sources use
+  4:19-26") is its `Note`. In TypeScript it is a `reason`, like the occasion of
+  a passage that was replaced.
 - The CSV functions are not ported.
 - The triennial Haftarot are not ported, only the triennial aliyot and maftir.
 
