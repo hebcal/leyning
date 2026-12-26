@@ -1,12 +1,11 @@
 package leyning
 
-// The spec_*_test.go files are ports of @hebcal/leyning's own unit tests. Each
-// Test function names the test/*.spec.js it follows, and each subtest has the
-// name of the test it ports. What they expect was written by hand over the years, often after a
-// mistake was found. That makes them worth having beside the golden test, whose
-// expectations are recorded again by every "make sync", mistakes and all.
+// Helpers of the tests whose expectations are written by hand. Those were
+// collected over the years, often after a mistake was found. That makes them
+// worth having beside the golden test, whose expectations are recorded again by
+// every "make sync", mistakes and all.
 //
-// PORTING.md lists the tests that have no port, and why.
+// Most came from the TypeScript packages. PORTING.md says which is which.
 
 import (
 	"fmt"
